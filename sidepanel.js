@@ -125,7 +125,7 @@ function setGreeting(name) {
 
 // ---------- Connexion et modèles ----------
 
-async function connect() {
+async function connect(manual = false) {
   try {
     await getToken();
     await loadAgents();
@@ -133,7 +133,7 @@ async function connect() {
     getUserName().then(setGreeting).catch(() => {});
     return true;
   } catch (e) {
-    setGate(false, e.status === 401 || e.status === undefined ? undefined : e.message);
+    setGate(false, e.status === 401 || e.status === undefined ? (manual ? "Connexion non détectée. Connecte-toi sur ia.francestudent.org dans Chrome, puis clique sur « J'ai terminé, vérifier »." : undefined) : e.message);
     return false;
   }
 }
@@ -676,7 +676,7 @@ async function init() {
   $("s-save").onclick = saveSettingsForm;
   $("s-remove-block").onclick = removeBlock;
   $("btn-login").onclick = () => chrome.tabs.create({ url: WEB_ORIGIN });
-  $("btn-retry").onclick = connect;
+  $("btn-retry").onclick = () => connect(true);
   $("btn-token-toggle").onclick = () => { $("token-box").hidden = !$("token-box").hidden; };
   $("g-token-ok").onclick = async () => {
     const t = $("g-token").value.trim();
