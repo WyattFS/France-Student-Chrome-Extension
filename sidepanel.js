@@ -1,11 +1,12 @@
 // © France Student — Panneau latéral : chat, historique, mode agent navigateur.
 import {
-  ApiError, ensureOriginRule, WEB_ORIGIN, DEFAULT_API, getToken, forgetToken, getUserName, firstName, listAgents, listChats, getChat,
+  ApiError, uploadFile, ensureOriginRule, setChatTitle, WEB_ORIGIN, DEFAULT_API, getToken, forgetToken, getUserName, firstName, listAgents, listChats, getChat,
   chatStream, cancelStream, sseEvents, syncInstructionBlock, deleteChat,
 } from "./lib/api.js";
 import { md } from "./lib/markdown.js";
+import * as cdp from "./lib/cdp.js";
 import {
-  READ_ACTIONS, WRITE_ACTIONS, parseCommand, execute, describe, pageContext, INSTRUCTIONS_BLOCK, overlayShow, overlayHide,
+  READ_ACTIONS, WRITE_ACTIONS, parseCommand, execute, describe, captureTab, INSTRUCTIONS_BLOCK, overlayShow, overlayHide,
 } from "./lib/browser.js";
 import { SENSITIVE, buildPrompt, review } from "./lib/reviewer.js";
 
@@ -96,6 +97,7 @@ function clearChat() {
   el.messages.querySelectorAll(":scope > :not(#empty)").forEach((n) => n.remove());
   el.empty.hidden = false;
   state.chatId = null;
+  state.primed = false;
 }
 
 function setActivity(text) {
@@ -321,6 +323,11 @@ function summarize(action, args, info) {
     case "tabs": return "Liste des onglets";
     case "switch": return "Changement d'onglet";
     case "wait": return "Attente";
+    case "screenshot": return "Mise en page de l'écran";
+    case "console": return "Lecture de la console";
+    case "network": return "Lecture des requêtes réseau";
+    case "netbody": return `Lecture de la réponse réseau #${args.id}`;
+    case "eval": return `Exécuter du JavaScript : ${String(args.code ?? "").slice(0, 120)}`;
     default: return `${action} ${JSON.stringify(args)}`;
   }
 }
@@ -486,36 +493,76 @@ function explainError(e) {
   return e?.message || "Erreur inconnue.";
 }
 
+state.attachments = [];
+function renderAtts() {
+  const box = document.getElementById("atts");
+  box.hidden = !state.attachments.length;
+  box.replaceChildren(...state.attachments.map((a, i) => {
+    const d = document.createElement("div"); d.className = "att";
+    if (a.thumb) { const im = document.createElement("img"); im.src = a.thumb; d.append(im); }
+    const n = document.createElement("span"); n.textContent = a.name; d.append(n);
+    const x = document.createElement("button"); x.textContent = "×"; x.title = "Retirer";
+    x.onclick = () => { state.attachments.splice(i, 1); renderAtts(); };
+    d.append(x); return d;
+  }));
+}
+async function addFiles(files) {
+  for (const f of files) {
+    try {
+      notice(`Envoi de ${f.name}…`);
+      const id = await uploadFile(f, f.name);
+      state.attachments.push({ id, name: f.name, thumb: f.type.startsWith("image/") ? URL.createObjectURL(f) : null });
+      renderAtts();
+    } catch (e) { notice(`${f.name} : ${explainError(e)}`, true); }
+  }
+}
+document.getElementById("btn-attach").onclick = () => document.getElementById("file-in").click();
+document.getElementById("file-in").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+document.addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); addFiles(fs); } });
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } });
+
 async function run(content, displayText, chipText) {
+  const fileIds = state.attachments.map((a) => a.id);
+  const names = state.attachments.map((a) => a.name);
+  state.attachments = []; renderAtts();
   const s = state.settings;
   const agent = currentAgent();
   if (!agent) return notice("Aucun modèle disponible.", true);
   const agentOn = el.tAgent.checked && isAgentCapable(agent);
   const tools = agentOn ? ["run_command"] : undefined;
+  let primedNow = false;
+  if (agentOn && !state.primed) { primedNow = true; content = `${INSTRUCTIONS_BLOCK}\n\n---\nDemande de l'utilisateur :\n${content}`; state.primed = true; }
 
   state.userRequest = displayText;
   state.reviewChatId = null;
   addUser(displayText);
+  if (names.length && !chipText) chipText = `Pièces jointes : ${names.join(", ")}`;
   if (chipText) { addNode("chip-ctx", undefined, chipText); }
   setBusy(true);
   state.abort = new AbortController();
   if (agentOn) {
     await pickTab();
+    if (state.ctx.tabId != null) cdp.ensure(state.ctx.tabId).catch(() => {});
     await refreshOverlay();
     state.beat = setInterval(refreshOverlay, 5000);
   }
 
   let first = true;
   let toolResults = null;
+  const shotIds = [];
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
       let body;
       if (!state.chatId) {
         body = { agentId: agent.id, initialContent: content, enableWebSearch: el.tWeb.checked };
+        if (fileIds.length) body.files = fileIds;
       } else if (toolResults) {
         body = { toolResults };
+        if (shotIds.length) body.files = shotIds.splice(0);
       } else {
         body = { content, agentId: agent.id, enableWebSearch: el.tWeb.checked };
+        if (fileIds.length) body.files = fileIds;
       }
       if (tools) body.clientTools = tools;
       const res = await chatStream(state.chatId, body, state.abort.signal);
@@ -533,6 +580,10 @@ async function run(content, displayText, chipText) {
       for (const tc of out.toolCalls) {
         if (state.abort.signal.aborted) break;
         toolResults.push(await handleToolCall(tc));
+        if (state.ctx.shot) {
+          try { shotIds.push(await uploadFile(state.ctx.shot, "capture.jpg")); } catch (_) {}
+          state.ctx.shot = null;
+        }
       }
       if (state.abort.signal.aborted) { notice("Arrêté."); break; }
       if (step === MAX_STEPS - 1) notice(`Limite de ${MAX_STEPS} étapes atteinte.`);
@@ -545,6 +596,8 @@ async function run(content, displayText, chipText) {
     }
   } finally {
     await clearOverlay();
+    cdp.detachAll();
+    if (primedNow && state.chatId) setChatTitle(state.chatId, displayText).catch(() => {});
     if (state.reviewChatId) { deleteChat(state.reviewChatId).catch(() => {}); state.reviewChatId = null; }
     setBusy(false);
     state.abort = null;
@@ -563,11 +616,11 @@ async function send(text) {
   if (el.tPage.checked) {
     try {
       const tab = await pickTab();
-      const ctx = await pageContext(tab.id);
-      content = `Contexte — page web « ${ctx.title} » (${ctx.url})\n"""\n${ctx.text}\n"""\n\n${text}`;
-      chip = `Page jointe : ${ctx.title.slice(0, 60)}`;
+      const blob = await captureTab(tab.id);
+      state.attachments.push({ id: await uploadFile(blob, "capture.jpg"), name: "Capture de la page", thumb: URL.createObjectURL(blob) });
+      chip = `Capture jointe : ${(tab.title || "page").slice(0, 60)}`;
     } catch (e) {
-      notice(`Page non jointe : ${e.message}`, true);
+      notice(`Capture non jointe : ${e.message}`, true);
     }
   }
   await run(content, text, chip);
@@ -608,7 +661,7 @@ async function loadChat(id) {
     for (const m of c.chatMessages || []) {
       if (m.role === "user") {
         if (!m.content && m.toolResults?.length) continue;
-        addUser((m.content || "").replace(/^Contexte — page web .*\n"""[\s\S]*?\n"""\n\n/, ""));
+        addUser((m.content || "").replace(/^\[Extension navigateur France Student[\s\S]*?---\nDemande de l'utilisateur :\n/, "").replace(/^Contexte — page web .*\n"""[\s\S]*?\n"""\n\n/, ""));
       } else if (m.role === "assistant" && m.content) {
         newAssistant().render(m.content);
       }
@@ -658,7 +711,7 @@ async function removeBlock() {
 
 async function ensureAllSites() {
   try {
-    return await chrome.permissions.request({ origins: ["<all_urls>"] });
+    return await chrome.permissions.request({ origins: ["<all_urls>"], permissions: ["debugger"] });
   } catch (_) {
     return false;
   }
@@ -698,7 +751,7 @@ async function onToggleAgent() {
     return notice("Le mode agent fonctionne avec les modèles ChatGPT (OpenAI) et Claude.", true);
   }
   try {
-    await syncInstructionBlock(INSTRUCTIONS_BLOCK);
+    syncInstructionBlock(null).catch(() => {});   // les consignes sont envoyées avec le premier message : on retire l'ancien bloc des instructions
     await saveSettings({ tAgent: true });
     renderMode();
     notice({ manual: "Mode agent activé : chaque action te sera demandée.", semi: "Mode agent activé en semi-auto : un second modèle vérifie les actions.", auto: "Mode agent activé en automatique." }[state.settings.mode]);
@@ -737,7 +790,7 @@ async function init() {
   await loadSettings();
   el.tPage.checked = state.settings.tPage;
   el.tWeb.checked = state.settings.tWeb;
-  const has = await chrome.permissions.contains({ origins: ["<all_urls>"] });
+  const has = await chrome.permissions.contains({ origins: ["<all_urls>"], permissions: ["debugger"] });
   el.tPage.checked = el.tPage.checked && has;
   el.tAgent.checked = false; // le mode agent se réactive à la main à chaque ouverture
   if (state.settings.mode === "auto") await saveSettings({ mode: "semi" }); // l'auto n'est jamais restauré

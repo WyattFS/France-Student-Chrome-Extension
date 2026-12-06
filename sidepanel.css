@@ -184,3 +184,11 @@ footer { padding: 4px 12px 12px; }
 .mitem .mname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mitem .ck { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--brand); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .mempty { padding: 14px; color: var(--muted); text-align: center; }
+
+.atts{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 6px}
+.att{display:flex;align-items:center;gap:6px;max-width:150px;padding:3px 6px;border:1px solid var(--line,#ddd);border-radius:8px;font-size:11px}
+.att img{width:24px;height:24px;object-fit:cover;border-radius:4px}
+.att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1}
+.attach{border:0;background:none;cursor:pointer;padding:0 4px}
+.attach .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

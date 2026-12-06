@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { parseTokenJson, parseSseBlock, stripBlock, withBlock, BLOCK_BEGIN, BLOCK_END } from "../france-student-extension/lib/api.js";
-import { md } from "../france-student-extension/lib/markdown.js";
-import { parseCommand, formatSnapshot, INSTRUCTIONS_BLOCK } from "../france-student-extension/lib/browser.js";
+import { parseTokenJson, parseSseBlock, stripBlock, withBlock, BLOCK_BEGIN, BLOCK_END } from "../lib/api.js";
+import { md } from "../lib/markdown.js";
+import { parseCommand, formatSnapshot, INSTRUCTIONS_BLOCK } from "../lib/browser.js";
 
 // token
 assert.deepEqual(parseTokenJson({ accessToken: " t ", expiresAt: 5000 }, 1000), { token: "t", exp: 5000 });
@@ -46,7 +46,7 @@ assert.ok(x.includes("&lt;b&gt;") && x.includes('href="https://a.fr/x?y=1&amp;z=
 // snapshot
 const s = formatSnapshot({ url: "https://a.fr", title: "T", text: "hello", scrollY: 0, scrollHeight: 10, viewport: 5, elements: [{ ref: 1, tag: "input", type: "password", label: "mdp", value: "[masqué]" }] });
 assert.ok(s.includes("non fiables") && s.includes("[1] input:password") && !s.includes("secret123"));
-import { parseDecision, buildPrompt, SENSITIVE } from "../france-student-extension/lib/reviewer.js";
+import { parseDecision, buildPrompt, SENSITIVE } from "../lib/reviewer.js";
 assert.equal(parseDecision('{"decision":"allow","reason":"ok"}').decision, "allow");
 assert.equal(parseDecision('Voici : {"decision":"ask","reason":"paiement"}').decision, "ask");
 assert.equal(parseDecision("n'importe quoi").decision, "ask");
