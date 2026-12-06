@@ -45,3 +45,9 @@ Côté extension, la migration consiste à remplacer le parsing `fsbrowser …` 
 Aujourd'hui l'API répond `403 Invalid CORS request` aux requêtes POST, PATCH et DELETE dont l'en-tête `Origin` est `chrome-extension://<id>`. Les GET passent. L'extension présente donc l'origine du site FS pour ses appels à l'API, comme le fait le client de bureau.
 
 Proposition : ajouter l'origine de l'extension (une fois publiée sur le Chrome Web Store) à la liste des origines autorisées, pour que l'extension s'identifie honnêtement.
+
+## Prompt système et outils client
+
+Constat : avec `clientTools: ["run_command"]` accepté (flag actif), le modèle (GPT-6.2 Sol) répond « le chat France Student ne peut pas piloter ton navigateur » et n'appelle jamais l'outil, même avec des consignes explicites dans le message. Le prompt système du chat semble primer.
+
+Proposition : quand `clientTools` est présent dans la requête, ajouter au prompt système une ligne indiquant que les outils déclarés s'exécutent chez l'utilisateur, avec sa confirmation, et que le modèle peut les utiliser.
