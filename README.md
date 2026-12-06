@@ -16,7 +16,7 @@ ChatGPT et Claude dans le navigateur, avec ton compte France Student. Un panneau
 - **Connexion** : le navigateur est déjà connecté à ia.francestudent.org. L'extension échange ce cookie contre un jeton d'accès court (`/api/auth/api-token`), comme le client de bureau. Aucun mot de passe n'est lu ni stocké. Si la connexion automatique est bloquée (captcha, double authentification), colle un jeton dans **Réglages**.
 - **Modèles** : la liste vient de `GET /chats/agents`, regroupée par fournisseur (ChatGPT, Claude, Gemini…). Tout passe par l'API France Student : aucune clé OpenAI ou Anthropic dans l'extension.
 - **Chat** : `POST /chats/stream` puis `POST /chats/{id}`, flux SSE, annulation via `/chats/{id}/stream/cancel`, historique via `/chats`.
-- **📎 Page** : joint le texte de l'onglet actif à ta question.
+- **📎 Pièces jointes** et **Page** : joins des fichiers/images, ou une capture de l'onglet actif.
 - **🤖 Agent** : disponible avec les modèles ChatGPT et Claude. Il utilise les outils côté client de l'API (`clientTools`, `toolCalls`, `toolResults`) avec `run_command` comme canal : les commandes `fsbrowser <action> <json>` sont interceptées par l'extension, jamais exécutées dans un terminal. Toute autre commande est refusée.
 
 ## Mode agent : trois modes
@@ -61,3 +61,6 @@ lib/markdown.js   Rendu Markdown sûr
 - Une seule fenêtre de contexte par conversation, pas de compaction depuis l'interface.
 - L'icône est un monogramme provisoire : remplacer `icons/` par le logo officiel.
 - Pour le Chrome Web Store : prévoir une politique de confidentialité et la justification des permissions (`scripting`, accès aux sites).
+
+## Connexion sans onglet France Student (v1.1)
+Le jeton d'accès est demandé dans cet ordre : (A) appel direct depuis l'extension avec tes cookies FS, (B) onglet FS inactif ouvert puis refermé, (C) document hors écran avec une iframe du site. Il suffit d'être connecté à FS dans Chrome ; la page FS n'a plus besoin de rester ouverte.
