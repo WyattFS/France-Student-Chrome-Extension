@@ -86,6 +86,18 @@
       </div>
     </footer>
 
+    <div id="guide" class="modal" hidden>
+      <div class="modal-card guide-card" role="dialog" aria-labelledby="gd-title">
+        <div class="gd-dots" id="gd-dots"></div>
+        <h3 id="gd-title"></h3>
+        <div id="gd-body"></div>
+        <div class="row">
+          <button id="gd-next" class="btn primary">Suivant</button>
+          <button id="gd-skip" class="btn">Passer</button>
+        </div>
+      </div>
+    </div>
+
     <div id="auto-warn" class="modal" hidden>
       <div class="modal-card" role="alertdialog" aria-labelledby="aw-title">
         <h3 id="aw-title">Activer le mode automatique ?</h3>
@@ -123,6 +135,7 @@
         <p class="hint">Le jeton manuel reste dans ce navigateur. Il n'est utile que si la connexion automatique est bloquée (captcha, double authentification).</p>
         <div class="row">
           <button id="s-save" class="btn primary">Enregistrer</button>
+          <button id="s-guide" class="btn">Revoir le guide de démarrage</button>
           <button id="s-remove-block" class="btn">Retirer le bloc agent de mes instructions</button>
         </div>
         <p id="s-msg" class="hint"></p>

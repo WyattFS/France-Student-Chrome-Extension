@@ -148,3 +148,18 @@ footer { padding: 4px 12px 12px; }
 .modal-card p { margin: 0 0 10px; color: var(--muted); }
 .modal-card .row { display: flex; gap: 8px; margin-top: 14px; }
 .confirm .why { color: var(--muted); font-size: 12.5px; margin: -4px 0 10px; }
+
+/* Guide de démarrage et aide d'erreur */
+.guide-card { width: 100%; max-width: 340px; }
+.gd-dots { display: flex; gap: 6px; margin-bottom: 12px; }
+.gd-dots i { width: 22px; height: 4px; border-radius: 4px; background: #dfe5f3; }
+.gd-dots i.on { background: var(--brand); }
+#gd-body ol { margin: 0 0 4px; padding-left: 20px; color: var(--muted); }
+#gd-body li { margin-bottom: 6px; }
+#gd-body p { margin: 0 0 8px; }
+#gd-body b { color: var(--text, #111827); font-weight: 650; }
+.help-card { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px 13px; }
+.help-card h4 { margin: 0 0 6px; font-size: 14px; }
+.help-card p, .help-card ol { margin: 0 0 8px; color: #7c2d12; }
+.help-card ol { padding-left: 20px; }
+.help-card .row { display: flex; gap: 8px; margin-top: 6px; }

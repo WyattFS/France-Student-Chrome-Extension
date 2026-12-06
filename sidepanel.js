@@ -123,6 +123,44 @@ function setGreeting(name) {
   el.greeting.append("Salut", ...(f ? [" ", Object.assign(document.createElement("em"), { textContent: f })] : []));
 }
 
+// ---------- Guide de démarrage et aide ----------
+
+const GUIDE_STEPS = [
+  { t: "Bienvenue", html: "<p>Cet assistant utilise ton compte France Student. Voici l'essentiel en 4 étapes.</p><ol><li>Garde un onglet <b>ia.francestudent.org</b> ouvert et connecté.</li><li>Si l'écran de connexion revient, connecte-toi sur le site puis clique sur <b>J'ai terminé, vérifier</b>.</li></ol>" },
+  { t: "Ouvrir l'assistant", html: "<ol><li>Clique sur l'icône <b>France Student</b> dans la barre de Chrome.</li><li>Tu ne la vois pas ? Clique sur le puzzle, puis sur la punaise à côté de France Student.</li><li>Raccourci : <b>Ctrl+Maj+F</b> (Cmd+Maj+F sur Mac).</li></ol>" },
+  { t: "Poser une question", html: "<ol><li>Choisis le modèle en bas, à côté de son logo.</li><li>L'icône page ajoute le contenu de la page ouverte.</li><li>L'icône globe autorise la recherche web.</li><li>Clic droit sur une page : résumer ou expliquer un texte sélectionné.</li></ol>" },
+  { t: "Le mode agent", html: "<p>Coche <b>Agent</b> pour que l'IA lise la page, clique et saisit à ta place. Choisis ensuite le mode : <b>Manuel</b> (tu valides tout), <b>Semi-auto</b> (un second modèle trie) ou <b>Auto</b>.</p><p>Ce mode doit être activé sur ton compte par France Student (outils côté client). Si tu vois une erreur 403, une aide s'affiche.</p>" },
+];
+let guideStep = 0;
+function renderGuide() {
+  const g = GUIDE_STEPS[guideStep];
+  $("gd-title").textContent = g.t;
+  $("gd-body").innerHTML = g.html;           // contenu fixe, écrit dans ce fichier
+  $("gd-dots").replaceChildren(...GUIDE_STEPS.map((_, i) => Object.assign(document.createElement("i"), { className: i <= guideStep ? "on" : "" })));
+  $("gd-next").textContent = guideStep === GUIDE_STEPS.length - 1 ? "Terminer" : "Suivant";
+}
+function openGuide() { guideStep = 0; renderGuide(); $("guide").hidden = false; }
+function closeGuide() { $("guide").hidden = true; chrome.storage.local.set({ guideSeen: true }); }
+async function maybeShowGuide() {
+  const { guideSeen } = await chrome.storage.local.get({ guideSeen: false });
+  if (!guideSeen) openGuide();
+}
+
+/** Aide affichée quand le serveur refuse le mode agent (403). */
+function agentHelp() {
+  const node = addNode("help-card", "");
+  const h = document.createElement("h4"); h.textContent = "Le mode agent n'est pas activé sur ton compte";
+  const p = document.createElement("p"); p.textContent = "France Student doit activer les « outils côté client » pour ton compte. Ce n'est pas un bug de l'extension.";
+  const ol = document.createElement("ol");
+  ["Décoche Agent dans la barre du bas : le chat normal fonctionne déjà.", "Demande à l'équipe France Student d'activer l'option 2026_11_client_tools sur ton compte.", "Une fois activée, recoche Agent et renvoie ton message."].forEach((t) => { const li = document.createElement("li"); li.textContent = t; ol.append(li); });
+  const row = document.createElement("div"); row.className = "row";
+  const b = document.createElement("button"); b.className = "btn primary"; b.textContent = "Désactiver Agent";
+  b.onclick = () => { if (el.tAgent.checked) el.tAgent.click(); b.disabled = true; b.textContent = "Agent désactivé"; };
+  row.append(b);
+  node.append(h, p, ol, row);
+  scrollDown();
+}
+
 // ---------- Connexion et modèles ----------
 
 async function connect(manual = false) {
@@ -131,6 +169,7 @@ async function connect(manual = false) {
     await loadAgents();
     setGate(true);
     getUserName().then(setGreeting).catch(() => {});
+    maybeShowGuide();
     return true;
   } catch (e) {
     setGate(false, e.status === 401 || e.status === undefined ? (manual ? "Connexion non détectée. Connecte-toi sur ia.francestudent.org dans Chrome, puis clique sur « J'ai terminé, vérifier »." : undefined) : e.message);
@@ -447,7 +486,7 @@ async function run(content, displayText, chipText) {
   } catch (e) {
     if (e?.name === "AbortError") notice("Arrêté.");
     else {
-      notice(explainError(e), true);
+      if (e?.status === 403 && el.tAgent.checked) agentHelp(); else notice(explainError(e), true);
       if (e?.status === 401) { forgetToken(); setGate(false); }
     }
   } finally {
@@ -675,6 +714,9 @@ async function init() {
   $("settings-close").onclick = () => ($("settings").hidden = true);
   $("s-save").onclick = saveSettingsForm;
   $("s-remove-block").onclick = removeBlock;
+  $("s-guide").onclick = () => { $("settings").hidden = true; openGuide(); };
+  $("gd-skip").onclick = closeGuide;
+  $("gd-next").onclick = () => { if (guideStep >= GUIDE_STEPS.length - 1) closeGuide(); else { guideStep++; renderGuide(); } };
   $("btn-login").onclick = () => chrome.tabs.create({ url: WEB_ORIGIN });
   $("btn-retry").onclick = () => connect(true);
   $("btn-token-toggle").onclick = () => { $("token-box").hidden = !$("token-box").hidden; };
