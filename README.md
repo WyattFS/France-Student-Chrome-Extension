@@ -1,6 +1,6 @@
 # France Student — Assistant IA (extension Chrome)
 
-© France Student. Version 1.0.2.
+© France Student. Version 1.0.3.
 
 ChatGPT et Claude dans le navigateur, avec ton compte France Student. Un panneau latéral, un chat en streaming, la lecture de la page ouverte et un mode agent qui peut cliquer, saisir et naviguer, toujours avec ta confirmation.
 

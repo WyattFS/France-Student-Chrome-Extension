@@ -179,46 +179,99 @@ async function connect(manual = false) {
 
 const providerLabel = (p) => {
   const k = String(p || "").toLowerCase();
-  if (k.includes("openai")) return "ChatGPT (OpenAI)";
-  if (k.includes("anthropic")) return "Claude (Anthropic)";
-  if (k.includes("google") || k.includes("gemini")) return "Gemini (Google)";
-  return p || "Autres";
+  if (k.includes("openai")) return "OpenAI";
+  if (k.includes("anthropic")) return "Anthropic";
+  if (k.includes("google") || k.includes("gemini")) return "Google";
+  return "Autres";
 };
 const isAgentCapable = (a) => !!a && AGENT_PROVIDERS.some((p) => String(a.modelProvider || "").toLowerCase().includes(p));
 const currentAgent = () => state.agents.find((a) => String(a.id) === el.model.value);
 
-const LOGO_KEYS = ["openai", "anthropic", "mistral", "google"];
-/** Logo officiel déposé dans assets/providers/<clé>.svg ; sinon pastille neutre avec l'initiale. */
-function renderLogo() {
-  const a = currentAgent();
-  const box = $("model-logo");
-  const prov = String(a?.modelProvider || "");
-  const key = LOGO_KEYS.find((k) => prov.toLowerCase().includes(k));
-  box.textContent = prov.charAt(0).toUpperCase();
-  box.title = shortProvider(a);
+/** Clé du logo d'un modèle : d'après le fournisseur, sinon d'après le nom du modèle. */
+function logoKey(a) {
+  const t = `${a?.modelProvider || ""} ${a?.name || ""} ${a?.model || ""}`.toLowerCase();
+  if (/openai|gpt/.test(t)) return "openai";
+  if (/anthropic|claude/.test(t)) return "anthropic";
+  if (/mistral|ministral|magistral|codestral/.test(t)) return "mistral";
+  if (/google|gemini/.test(t)) return "google";
+  return null;
+}
+/** Logo officiel dans assets/providers/<clé>.svg ; sinon pastille neutre avec l'initiale. */
+function fillLogo(box, a) {
+  box.textContent = String(a?.name || a?.modelProvider || "?").charAt(0).toUpperCase();
+  const key = logoKey(a);
   if (!key) return;
   const img = new Image();
   img.alt = "";
   img.onload = () => { box.textContent = ""; box.append(img); };
   img.src = chrome.runtime.getURL(`assets/providers/${key}.svg`);
 }
+function renderLogo() {
+  const a = currentAgent();
+  const box = $("model-logo");
+  box.title = shortProvider(a);
+  fillLogo(box, a);
+  $("model-name").textContent = a ? (a.name || a.model || `Modèle ${a.id}`) : "Modèle";
+}
+
+// ---------- Sélecteur de modèle (liste groupée avec recherche) ----------
+
+const GROUP_ORDER = ["OpenAI", "Anthropic", "Google", "Autres"];
+function renderModelList(filter = "") {
+  const q = filter.trim().toLowerCase();
+  const list = $("model-list");
+  list.replaceChildren();
+  const groups = new Map();
+  for (const a of state.agents) {
+    const name = a.name || a.model || `Modèle ${a.id}`;
+    if (q && !name.toLowerCase().includes(q)) continue;
+    const g = providerLabel(a.modelProvider);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push({ a, name });
+  }
+  if (!groups.size) { list.append(Object.assign(document.createElement("div"), { className: "mempty", textContent: "Aucun modèle trouvé." })); return; }
+  [...groups.keys()].sort((x, y) => GROUP_ORDER.indexOf(x) - GROUP_ORDER.indexOf(y)).forEach((g) => {
+    list.append(Object.assign(document.createElement("div"), { className: "mgroup", textContent: g }));
+    for (const { a, name } of groups.get(g)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mitem" + (String(a.id) === el.model.value ? " sel" : ""); b.setAttribute("role", "option");
+      const logo = Object.assign(document.createElement("span"), { className: "plogo" });
+      fillLogo(logo, a);
+      const label = Object.assign(document.createElement("span"), { className: "mname", textContent: name });
+      b.append(logo, label);
+      if (String(a.id) === el.model.value) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "ck");
+        const path = document.createElementNS(ns, "path"); path.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5"); svg.append(path); b.append(svg);
+      }
+      b.onclick = () => { el.model.value = String(a.id); el.model.onchange(); closeModelPop(); };
+      list.append(b);
+    }
+  });
+}
+function openModelPop() {
+  if (state.busy) return;
+  $("model-q").value = "";
+  renderModelList();
+  $("model-pop").hidden = false;
+  $("model-btn").setAttribute("aria-expanded", "true");
+  $("model-q").focus();
+  list_scroll_to_selected();
+}
+function list_scroll_to_selected() { $("model-list").querySelector(".sel")?.scrollIntoView({ block: "center" }); }
+function closeModelPop() { $("model-pop").hidden = true; $("model-btn").setAttribute("aria-expanded", "false"); }
 
 async function loadAgents() {
   let agents = await listAgents();
   agents = (Array.isArray(agents) ? agents : []).filter((a) => a.isActive !== false);
   state.agents = agents;
   el.model.innerHTML = "";
-  const groups = new Map();
   for (const a of agents) {
-    const k = providerLabel(a.modelProvider);
-    if (!groups.has(k)) groups.set(k, document.createElement("optgroup"));
     const o = document.createElement("option");
     o.value = String(a.id);
     o.textContent = a.name || a.model || `Modèle ${a.id}`;
-    groups.get(k).label = k;
-    groups.get(k).appendChild(o);
+    el.model.appendChild(o);
   }
-  groups.forEach((g) => el.model.appendChild(g));
   const want = state.settings.agentId ?? agents.find((a) => a.isDefault)?.id ?? agents[0]?.id;
   if (want !== undefined) el.model.value = String(want);
   if (!el.model.value && agents[0]) el.model.value = String(agents[0].id);
@@ -699,6 +752,10 @@ async function init() {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
   });
   el.input.addEventListener("input", autosize);
+  $("model-btn").onclick = () => ($("model-pop").hidden ? openModelPop() : closeModelPop());
+  $("model-q").addEventListener("input", (e) => renderModelList(e.target.value));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("model-pop").hidden) closeModelPop(); });
+  document.addEventListener("pointerdown", (e) => { if (!$("model-pop").hidden && !e.target.closest("#model-pop, #model-btn")) closeModelPop(); });
   el.model.onchange = () => {
     renderLogo();
     saveSettings({ agentId: Number(el.model.value) });

@@ -163,3 +163,24 @@ footer { padding: 4px 12px 12px; }
 .help-card p, .help-card ol { margin: 0 0 8px; color: #7c2d12; }
 .help-card ol { padding-left: 20px; }
 .help-card .row { display: flex; gap: 8px; margin-top: 6px; }
+
+/* Sélecteur de modèle */
+.composer { position: relative; }
+.model-btn { display: flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 550; font-size: 13px; padding: 4px 6px 4px 4px; border-radius: 10px; cursor: pointer; max-width: 170px; min-width: 0; }
+.model-btn:hover, .model-btn[aria-expanded="true"] { background: #f0f2f8; color: var(--ink); }
+.model-btn #model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.model-btn .chev { width: 14px; height: 14px; flex: none; fill: none; stroke: #64748b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.model-btn .plogo { margin-left: 0; }
+.mpop { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 14px 40px rgba(15, 23, 42, .18); overflow: hidden; z-index: 15; }
+.mpop[hidden] { display: none; }
+.mq { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.mq .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mq input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; color: var(--ink); }
+.mlist { max-height: 300px; overflow-y: auto; padding: 4px 6px 8px; }
+.mgroup { padding: 10px 10px 4px; font-size: 12px; font-weight: 650; color: var(--muted); }
+.mitem { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; font: inherit; color: var(--ink); text-align: left; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.mitem:hover, .mitem:focus-visible { background: #f0f2f8; outline: none; }
+.mitem.sel { background: #e8eefc; }
+.mitem .mname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mitem .ck { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--brand); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mempty { padding: 14px; color: var(--muted); text-align: center; }

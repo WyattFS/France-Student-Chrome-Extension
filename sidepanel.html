@@ -18,6 +18,7 @@
       <symbol id="i-page" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
       <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
       <symbol id="i-agent" viewBox="0 0 24 24"><path d="M6 4l13 6.2-5.6 2.2L11.2 18z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     </defs>
   </svg>
@@ -69,11 +70,19 @@
             <button type="button" data-mode="auto" role="radio" title="L'IA agit sans te demander">Auto</button>
           </div>
         </div>
+        <div id="model-pop" class="mpop" hidden>
+          <label class="mq"><svg class="ic"><use href="#i-search"/></svg><input id="model-q" type="text" placeholder="Rechercher des modèles…" autocomplete="off"></label>
+          <div id="model-list" class="mlist" role="listbox"></div>
+        </div>
         <textarea id="input" rows="1" placeholder="Écris un message…"></textarea>
         <div class="composer-row">
           <div class="left">
-            <span id="model-logo" class="plogo" aria-hidden="true"></span>
-            <select id="model" class="model" aria-label="Modèle"></select>
+            <button type="button" id="model-btn" class="model-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Choisir le modèle">
+              <span id="model-logo" class="plogo" aria-hidden="true"></span>
+              <span id="model-name"></span>
+              <svg viewBox="0 0 24 24" class="chev" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <select id="model" hidden aria-hidden="true"></select>
           </div>
           <div class="right">
             <label class="tog" title="Joindre le texte de la page ouverte"><input type="checkbox" id="t-page"><svg class="ic"><use href="#i-page"/></svg><span>Page</span></label>
