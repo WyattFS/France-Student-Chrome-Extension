@@ -565,6 +565,7 @@ async function run(content, displayText, chipText) {
         if (fileIds.length) body.files = fileIds;
       }
       if (tools) body.clientTools = tools;
+      if (tools && step === 0) addNode("chip-ctx", undefined, `Agent : outils navigateur envoyés à ${agent.name || agent.model}${content.includes("Extension navigateur France Student") ? " + consignes" : " (sans consignes : chat déjà entamé)"}`);
       const res = await chatStream(state.chatId, body, state.abort.signal);
       const out = await consume(res);
       if (out.chatId) state.chatId = out.chatId;
@@ -575,7 +576,10 @@ async function run(content, displayText, chipText) {
         break;
       }
       if (out.cancelled) { notice("Génération arrêtée."); break; }
-      if (!out.toolCalls.length) break;
+      if (!out.toolCalls.length) {
+        if (tools && step === 0) addNode("chip-ctx", undefined, "Agent : le modèle n'a appelé aucun outil (le serveur ne les a peut-être pas transmis).");
+        break;
+      }
       toolResults = [];
       for (const tc of out.toolCalls) {
         if (state.abort.signal.aborted) break;
