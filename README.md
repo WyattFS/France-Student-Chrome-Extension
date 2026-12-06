@@ -64,3 +64,6 @@ lib/markdown.js   Rendu Markdown sûr
 
 ## Connexion sans onglet France Student (v1.1)
 Le jeton d'accès est demandé dans cet ordre : (A) appel direct depuis l'extension avec tes cookies FS, (B) onglet FS inactif ouvert puis refermé, (C) document hors écran avec une iframe du site. Il suffit d'être connecté à FS dans Chrome ; la page FS n'a plus besoin de rester ouverte.
+
+## Autorisations (v1.1.1)
+Toutes les autorisations (tous les sites, débogueur) sont demandées une seule fois à l'installation. Plus aucune fenêtre d'autorisation ensuite. Après une mise à jour, Chrome peut désactiver l'extension le temps que tu acceptes les nouvelles autorisations : réactive-la dans `chrome://extensions`.

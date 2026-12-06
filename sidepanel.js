@@ -711,7 +711,9 @@ async function removeBlock() {
 
 async function ensureAllSites() {
   try {
-    return await chrome.permissions.request({ origins: ["<all_urls>"], permissions: ["debugger"] });
+    const want = { origins: ["<all_urls>"], permissions: ["debugger"] };
+    if (await chrome.permissions.contains(want)) return true;
+    return await chrome.permissions.request(want);
   } catch (_) {
     return false;
   }

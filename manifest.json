@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "France Student — Assistant IA",
   "short_name": "France Student",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "ChatGPT et Claude dans ton navigateur avec ton compte France Student : chat, lecture de la page et mode agent.",
   "author": "France Student",
   "homepage_url": "https://ia.francestudent.org",
@@ -44,16 +44,12 @@
     "declarativeNetRequest",
     "contextMenus",
     "offscreen",
-    "cookies"
+    "cookies",
+    "debugger"
   ],
   "host_permissions": [
     "https://api.francestudent.org/*",
-    "https://ia.francestudent.org/*"
-  ],
-  "optional_permissions": [
-    "debugger"
-  ],
-  "optional_host_permissions": [
+    "https://ia.francestudent.org/*",
     "<all_urls>"
   ],
   "content_security_policy": {
