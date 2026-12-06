@@ -1,6 +1,6 @@
 // © France Student — Panneau latéral : chat, historique, mode agent navigateur.
 import {
-  ApiError, WEB_ORIGIN, DEFAULT_API, getToken, forgetToken, getUserName, firstName, listAgents, listChats, getChat,
+  ApiError, ensureOriginRule, WEB_ORIGIN, DEFAULT_API, getToken, forgetToken, getUserName, firstName, listAgents, listChats, getChat,
   chatStream, cancelStream, sseEvents, syncInstructionBlock, deleteChat,
 } from "./lib/api.js";
 import { md } from "./lib/markdown.js";
@@ -477,7 +477,8 @@ async function consume(res) {
 function explainError(e) {
   if (e instanceof ApiError) {
     if (e.status === 401) return "Session expirée : reconnecte-toi à France Student.";
-    if (e.status === 403) return "Accès refusé (403). Le mode agent demande que les outils côté client soient activés sur ton compte.";
+    if (e.status === 403 && /cors/i.test(e.message)) return "France Student a refusé la requête (403 CORS). Recharge l'extension dans chrome://extensions puis réessaie.";
+    if (e.status === 403) return `Accès refusé (403) : ${e.message}. Le mode agent demande peut-être que les outils côté client soient activés sur ton compte.`;
     if (e.status === 400) return `Requête refusée (400) : ${e.message}. Ce modèle ne supporte peut-être pas le mode agent.`;
     if (e.status === 429) return "Limite d'utilisation atteinte. Réessaie plus tard.";
     return e.message;
@@ -539,7 +540,7 @@ async function run(content, displayText, chipText) {
   } catch (e) {
     if (e?.name === "AbortError") notice("Arrêté.");
     else {
-      if (e?.status === 403 && el.tAgent.checked) agentHelp(); else notice(explainError(e), true);
+      if (e?.status === 403 && el.tAgent.checked && !/cors/i.test(e.message)) agentHelp(); else notice(explainError(e), true);
       if (e?.status === 401) { forgetToken(); setGate(false); }
     }
   } finally {
@@ -732,6 +733,7 @@ async function consumePending() {
 }
 
 async function init() {
+  ensureOriginRule();
   await loadSettings();
   el.tPage.checked = state.settings.tPage;
   el.tWeb.checked = state.settings.tWeb;

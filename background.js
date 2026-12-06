@@ -1,4 +1,6 @@
 // © France Student — Service worker : ouverture du panneau latéral et menu contextuel.
+import { ensureOriginRule } from "./lib/api.js";
+ensureOriginRule();
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});

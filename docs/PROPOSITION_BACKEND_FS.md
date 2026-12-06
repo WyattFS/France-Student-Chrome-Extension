@@ -39,3 +39,9 @@ Règles côté serveur :
 - Mêmes limites que l'existant (40 000 caractères par résultat, 32 résultats par envoi, comptage dans le budget quotidien).
 
 Côté extension, la migration consiste à remplacer le parsing `fsbrowser …` par un `switch` sur `toolCalls[].name` et à supprimer la synchronisation des instructions. Tout le reste (confirmations, exécution, sécurité) est déjà en place.
+
+## Autoriser l'origine de l'extension (CORS)
+
+Aujourd'hui l'API répond `403 Invalid CORS request` aux requêtes POST, PATCH et DELETE dont l'en-tête `Origin` est `chrome-extension://<id>`. Les GET passent. L'extension présente donc l'origine du site FS pour ses appels à l'API, comme le fait le client de bureau.
+
+Proposition : ajouter l'origine de l'extension (une fois publiée sur le Chrome Web Store) à la liste des origines autorisées, pour que l'extension s'identifie honnêtement.
