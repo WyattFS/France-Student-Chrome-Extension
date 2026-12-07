@@ -58,12 +58,30 @@ function stopRun() {
 
 // ---------- Réglages ----------
 
-const DEFAULT_SETTINGS = { mode: "manual", readonly: false, reviewerId: null, allowHosts: [], apiBase: DEFAULT_API, manualToken: "", agentId: null, tPage: false, tWeb: false, tAgent: false };
+const DEFAULT_SETTINGS = { mode: "manual", readonly: false, reviewerId: null, allowHosts: [], apiBase: DEFAULT_API, manualToken: "", agentId: null, tPage: false, tWeb: false, tAgent: false, theme: "system" };
 
 async function loadSettings() {
   state.settings = await chrome.storage.local.get(DEFAULT_SETTINGS);
   return state.settings;
 }
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(choice) {
+  const t = choice === "system" || !choice ? (darkQuery.matches ? "dark" : "light") : choice;
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll("[data-theme-choice]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.themeChoice === (choice || "system"))));
+}
+darkQuery.addEventListener("change", () => { if ((state.settings?.theme || "system") === "system") applyTheme("system"); });
+chrome.storage.local.get({ theme: "system" }).then((r) => applyTheme(r.theme));
+document.getElementById("theme-seg")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-theme-choice]");
+  if (!b) return;
+  const choice = b.dataset.themeChoice;
+  const r = b.getBoundingClientRect();
+  document.documentElement.style.setProperty("--tx", `${Math.round(r.left + r.width / 2)}px`);
+  document.documentElement.style.setProperty("--ty", `${Math.round(r.top + r.height / 2)}px`);
+  const go = () => { applyTheme(choice); saveSettings({ theme: choice }); };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(go); else go();
+});
 const saveSettings = (patch) => {
   Object.assign(state.settings, patch);
   return chrome.storage.local.set(patch);

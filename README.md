@@ -72,3 +72,6 @@ Toutes les autorisations (tous les sites, débogueur) sont demandées une seule 
 Lecture : `read`, `text`, `find`, `screenshot`, `zoom`, `hover`, `scroll`, `scrollto`, `tabs`, `switch`, `wait`, `console` (pattern, clear), `network` (urlPattern, clear), `netbody`.
 Actions : `mouse` (clic, double, triple, droit, glisser aux coordonnées de la capture), `click`, `type`, `typetext`, `key` (raccourcis), `select`, `press`, `goto`, `newtab`, `back`, `forward`, `resize`, `eval`.
 Les captures sont prises par le débogueur : 1 pixel d'image = 1 pixel de la page, les coordonnées se lisent directement sur l'image.
+
+## Apparence (v1.2.1)
+Réglages > Apparence : Système, Clair ou Sombre. La bascule se fait avec un cercle qui s'élargit depuis le bouton ; le choix est mémorisé.

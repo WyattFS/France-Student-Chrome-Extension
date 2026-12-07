@@ -192,3 +192,62 @@ footer { padding: 4px 12px 12px; }
 .att button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1}
 .attach{border:0;background:none;cursor:pointer;padding:0 4px}
 .attach .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Thèmes : clair / sombre / système ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --brand: #6b93ff;
+  --brand-hover: #84a5ff;
+  --brand-soft: #1a2547;
+  --bg: #0b0f1a;
+  --surface: #131a2b;
+  --ink: #e8ecf6;
+  --muted: #8d98b3;
+  --line: #243049;
+  --user: #1a2340;
+  --ok: #3ccf82;
+  --bad: #ff7b7b;
+}
+html[data-theme="dark"] body {
+  background: radial-gradient(900px 420px at 85% -10%, rgba(107, 147, 255, .13), transparent 60%), radial-gradient(700px 380px at -10% 110%, rgba(138, 92, 255, .10), transparent 60%), var(--bg);
+}
+html[data-theme="dark"] .btn:hover { border-color: #34436a; background: #1a2338; }
+html[data-theme="dark"] .btn.ghost:hover, html[data-theme="dark"] button.icon:hover, html[data-theme="dark"] .model:hover, html[data-theme="dark"] .tog:hover,
+html[data-theme="dark"] .model-btn:hover, html[data-theme="dark"] .model-btn[aria-expanded="true"], html[data-theme="dark"] .mitem:hover, html[data-theme="dark"] .mitem:focus-visible { background: #1b2540; }
+html[data-theme="dark"] .mitem.sel { background: #1f2c52; }
+html[data-theme="dark"] .msg pre { background: #0e1424; }
+html[data-theme="dark"] .msg :not(pre) > code { background: #1b2540; }
+html[data-theme="dark"] .notice.err { background: #2a1517; }
+html[data-theme="dark"] .confirm { border-color: #2c3d6e; }
+html[data-theme="dark"] .spin { border-color: #2b3757; border-top-color: var(--brand); }
+html[data-theme="dark"] .composer { box-shadow: 0 2px 22px rgba(0, 0, 0, .45), 0 0 0 1px rgba(107, 147, 255, .05); }
+html[data-theme="dark"] .composer:focus-within { border-color: #4163c9; box-shadow: 0 2px 26px rgba(107, 147, 255, .22); }
+html[data-theme="dark"] .composer textarea::placeholder { color: #6b7794; }
+html[data-theme="dark"] .seg { background: #0e1424; }
+html[data-theme="dark"] .seg button[aria-checked="true"] { box-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .seg button[data-mode="auto"][aria-checked="true"] { color: #fbbf24; }
+html[data-theme="dark"] .plogo { background: #1b2540; }
+html[data-theme="dark"] .modal { background: rgba(3, 6, 14, .66); }
+html[data-theme="dark"] .modal-card { box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+html[data-theme="dark"] .gd-dots i { background: #2b3757; }
+html[data-theme="dark"] .help-card { background: #2a1d12; border-color: #5a3a1c; }
+html[data-theme="dark"] .help-card p, html[data-theme="dark"] .help-card ol { color: #fcd9b4; }
+html[data-theme="dark"] .model-btn .chev { stroke: #8d98b3; }
+html[data-theme="dark"] #gd-body b { color: var(--ink); }
+html[data-theme="dark"] img.wordmark, html[data-theme="dark"] .gate-logo { filter: brightness(0) invert(.93); }
+
+body, .composer, .modal-card, .mpop, .drawer, .btn, .msg pre { transition: background-color .35s ease, border-color .35s ease, color .35s ease, box-shadow .35s ease; }
+
+/* Bascule de thème : cercle qui s'élargit depuis le bouton (si le navigateur le permet) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: themeReveal .55s cubic-bezier(.22, .8, .3, 1); }
+@keyframes themeReveal { from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0)); } to { clip-path: circle(150% at var(--tx, 50%) var(--ty, 0)); } }
+
+.theme-seg { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
+.theme-seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 4px; border: 0; background: transparent; border-radius: 9px; color: var(--muted); font-weight: 550; font-size: 13px; transition: background .2s, color .2s, transform .2s; }
+.theme-seg button:hover { color: var(--ink); }
+.theme-seg button[aria-checked="true"] { background: var(--surface); color: var(--brand); box-shadow: 0 1px 6px rgba(15, 23, 42, .15); }
+.theme-seg button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } ::view-transition-new(root) { animation: none; } }
+.field-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+html[data-theme="dark"] .btn.primary, html[data-theme="dark"] .send, html[data-theme="dark"] .confirm .row button:first-child { color: #0b1020; }
