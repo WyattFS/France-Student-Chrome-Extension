@@ -67,3 +67,8 @@ Le jeton d'accès est demandé dans cet ordre : (A) appel direct depuis l'extens
 
 ## Autorisations (v1.1.1)
 Toutes les autorisations (tous les sites, débogueur) sont demandées une seule fois à l'installation. Plus aucune fenêtre d'autorisation ensuite. Après une mise à jour, Chrome peut désactiver l'extension le temps que tu acceptes les nouvelles autorisations : réactive-la dans `chrome://extensions`.
+
+## Commandes du mode agent (v1.2)
+Lecture : `read`, `text`, `find`, `screenshot`, `zoom`, `hover`, `scroll`, `scrollto`, `tabs`, `switch`, `wait`, `console` (pattern, clear), `network` (urlPattern, clear), `netbody`.
+Actions : `mouse` (clic, double, triple, droit, glisser aux coordonnées de la capture), `click`, `type`, `typetext`, `key` (raccourcis), `select`, `press`, `goto`, `newtab`, `back`, `forward`, `resize`, `eval`.
+Les captures sont prises par le débogueur : 1 pixel d'image = 1 pixel de la page, les coordonnées se lisent directement sur l'image.

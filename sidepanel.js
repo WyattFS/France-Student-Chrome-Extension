@@ -6,7 +6,7 @@ import {
 import { md } from "./lib/markdown.js";
 import * as cdp from "./lib/cdp.js";
 import {
-  READ_ACTIONS, WRITE_ACTIONS, parseCommand, execute, describe, captureTab, INSTRUCTIONS_BLOCK, overlayShow, overlayHide,
+  READ_ACTIONS, WRITE_ACTIONS, parseCommand, execute, describe, describeAt, secretFocused, captureTab, INSTRUCTIONS_BLOCK, overlayShow, overlayHide,
 } from "./lib/browser.js";
 import { SENSITIVE, buildPrompt, review } from "./lib/reviewer.js";
 
@@ -313,6 +313,17 @@ function summarize(action, args, info) {
   const target = info ? `« ${info.label || info.tag} »${info.href ? ` (${info.href})` : ""}` : args.ref ? `[${args.ref}]` : "";
   switch (action) {
     case "click": return `Cliquer sur ${target}`;
+    case "mouse": return `Souris (${args.type || "clic"}) en (${args.x},${args.y})${info ? ` sur ${target}` : ""}`;
+    case "typetext": return `Taper « ${String(args.text ?? "").slice(0, 80)} » dans l'élément actif`;
+    case "key": return `Touches : ${args.keys || args.key || "Enter"}`;
+    case "back": return "Page précédente";
+    case "forward": return "Page suivante";
+    case "resize": return `Redimensionner la fenêtre ${args.width}x${args.height}`;
+    case "text": return "Lecture du texte de la page";
+    case "find": return `Recherche d'éléments : ${args.query}`;
+    case "zoom": return "Zoom sur une zone de l'écran";
+    case "hover": return "Survol à la souris";
+    case "scrollto": return "Amener un élément à l'écran";
     case "type": return `Saisir « ${String(args.text ?? "").slice(0, 80)} » dans ${target}${args.submit ? " et envoyer" : ""}`;
     case "select": return `Choisir « ${args.value} » dans ${target}`;
     case "press": return `Appuyer sur ${args.key || "Enter"}`;
@@ -371,7 +382,12 @@ async function handleToolCall(tc) {
       }
       let info = null;
       if (["click", "type", "select"].includes(action)) info = await describe(state.ctx.tabId, Number(args.ref)).catch(() => null);
-      if (info?.secret && action === "type") {
+      if (action === "mouse") info = await describeAt(state.ctx.tabId, args.x, args.y).catch(() => null);
+      if (["typetext", "key"].includes(action) && await secretFocused(state.ctx.tabId).catch(() => false)) {
+        addNode("action ko", undefined, `${summarize(action, args, null)} — refusé (champ sensible)`);
+        return fail("Saisie refusée : le champ actif est un mot de passe ou une carte bancaire. L'utilisateur doit le remplir lui-même.");
+      }
+      if (info?.secret && ["type", "mouse"].includes(action) && action === "type") {
         addNode("action ko", undefined, `${line} — refusé (champ sensible)`);
         return fail("Saisie refusée : champ mot de passe ou carte bancaire. L'utilisateur doit le remplir lui-même.");
       }

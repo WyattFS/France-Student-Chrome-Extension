@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from playwright.sync_api import sync_playwright
 
 PAGE = b"""<!doctype html><meta charset=utf-8><title>Page test</title>
-<button id=b onclick="console.log('clic bouton')">Valider</button><input placeholder="Prenom">
+<button id=b onclick="console.log('clic bouton')" style="position:absolute;left:50px;top:80px;width:120px;height:40px">Valider</button><input id=i placeholder="Prenom" style="position:absolute;left:50px;top:150px;width:200px;height:30px">
 <script>console.log('bonjour console'); console.error('erreur test'); fetch('/api.json?x=1').then(r=>r.json()).then(j=>console.log('api', j.ok)); fetch('/missing').catch(()=>{});</script>"""
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -46,6 +46,18 @@ with sync_playwright() as pw:
       await b.execute('eval', {code: 'console.log("ecrit par agent")'}, ctx);
       r.after = await b.execute('console', {limit: 3}, ctx);
       try { await b.execute('eval', {code: 'throw new Error("boum")'}, ctx); r.err = 'NOERR'; } catch (e) { r.err = e.message.slice(0, 60); }
+      r.find = await b.execute('find', {query: 'valider'}, ctx);
+      r.shot = await b.execute('screenshot', {}, ctx); r.shotBytes = ctx.shot ? ctx.shot.size : 0;
+      r.zoom = await b.execute('zoom', {x: 0, y: 60, w: 300, h: 150}, ctx); r.zoomBytes = ctx.shot ? ctx.shot.size : 0;
+      await b.execute('mouse', {type: 'click', x: 100, y: 100}, ctx);
+      r.afterClick = await b.execute('console', {pattern: 'clic bouton'}, ctx);
+      await b.execute('mouse', {type: 'click', x: 100, y: 165}, ctx);
+      await b.execute('typetext', {text: 'Jodie'}, ctx);
+      await b.execute('key', {keys: 'ctrl+a'}, ctx);
+      await b.execute('key', {keys: 'Backspace'}, ctx);
+      await b.execute('typetext', {text: 'Wyatt'}, ctx);
+      r.val = await b.execute('eval', {code: 'document.getElementById("i").value'}, ctx);
+      r.text = await b.execute('text', {}, ctx);
       await c.detachAll();
       return r;
     }""")
@@ -57,5 +69,8 @@ with sync_playwright() as pw:
     assert out["eval"] == "Page test / 3" and out["evalAsync"] == "true"
     assert "ecrit par agent" in out["after"] and "boum" in out["err"]
     assert "Valider" in out["layout"] and "x=" in out["layout"]
+    assert "@(" in out["find"] and "Valider" in out["find"]
+    assert out["shotBytes"] > 500 and out["zoomBytes"] > 500 and "clic bouton" in out["afterClick"]
+    assert out["val"] == "Wyatt", out["val"]
     print("CDP OK")
     ctx.close()
